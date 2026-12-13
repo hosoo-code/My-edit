@@ -400,7 +400,7 @@ export default function EditorView({ editor, toast, account }: Props) {
           </div>
         )}
 
-        <TemplatePicker value={templateId} onChange={(id) => { editor.setSelected(null); editor.setTemplateId(id); setRowSize(TEMPLATES.find((t) => t.id === id)?.defaultRowSize ?? 10); }} />
+        {TEMPLATES.length > 1 && <TemplatePicker value={templateId} onChange={(id) => { editor.setSelected(null); editor.setTemplateId(id); setRowSize(TEMPLATES.find((t) => t.id === id)?.defaultRowSize ?? 10); }} />}
 
         <div className="panel mt-4 !p-3">
           <div className="mb-2 text-sm font-bold text-ink-2">Collection crop төрөл сонгох</div>

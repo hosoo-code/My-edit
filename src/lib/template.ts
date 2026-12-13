@@ -22,12 +22,6 @@ export interface SectionDef { cat: Category; label: string; hint?: string; slots
 export interface TemplateMeta { id: TemplateId; name: string; tagline: string; preview?: string; defaultRowSize: number; sections: SectionDef[] }
 
 export const TEMPLATES: TemplateMeta[] = [
-  { id: "classic", name: "Classic", tagline: "Profile · Collection · Favorite дээд талд, skin доор", defaultRowSize: 10,
-    sections: [
-      { cat: "profile", label: "Profile", hint: "Дээд талд том зураг (нэг бүтэн зураг, хэмжээгээрээ)", slots: [{ index: 0, label: "Profile" }] },
-      { cat: "collection", label: "Collection", slots: [{ index: 0, label: "Collection" }] },
-      { cat: "favorite", label: "Favorite", slots: [{ index: 0, label: "Favorite" }] },
-    ] },
   { id: "canva-showcase", name: "Canva Layout", tagline: "120 Skin · Profile + Recall · Collection · Favorite (Canva дизайн 1:1)", preview: "/templates/canva-showcase.png", defaultRowSize: 20,
     sections: [
       { cat: "profile", label: "Profile", hint: "Profile зураг + 3 Recall + нэрний зурвас (ID таглана)", slots: [
@@ -38,7 +32,7 @@ export const TEMPLATES: TemplateMeta[] = [
     ] },
 ];
 export const getTemplateMeta = (id: TemplateId): TemplateMeta => TEMPLATES.find((t) => t.id === id) ?? TEMPLATES[0];
-export const DEFAULT_TEMPLATE_ID: TemplateId = "classic";
+export const DEFAULT_TEMPLATE_ID: TemplateId = "canva-showcase";
 export const isTemplateId = (v: unknown): v is TemplateId => TEMPLATES.some((t) => t.id === v);
 
 const HEADER_CATEGORIES: Category[] = ["profile", "collection", "favorite"];
