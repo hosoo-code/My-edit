@@ -1,5 +1,178 @@
 @import "tailwindcss";
 
-/* dark theme toggle */
-html.lynx-dark { filter: invert(1) hue-rotate(180deg); }
-.lynx-dark canvas, .lynx-dark img { filter: invert(1) hue-rotate(180deg); }
+/* ------------------------------------------------------------------
+   Design tokens. Light is "silver proof paper", dark is the violet-black
+   of the Arhat logo. The accent is the logo's violet, gold is reserved
+   for VIP only, so a gold mark always means the same thing.
+   Theme is switched by the `lynx-dark` class on <html> (key: lynx-theme).
+   ------------------------------------------------------------------ */
+:root {
+  --paper: #eeecf3;
+  --raised: #fbfaff;
+  --sunk: #e2dfeb;
+  --line: #d3cfe0;
+  --line-strong: #1b1726;
+  --ink: #17131f;
+  --ink-2: #4a4458;
+  --muted: #6a647c;
+  --accent: #6b3fe0;
+  --accent-ink: #ffffff;
+  --accent-soft: #e4dcfb;
+  --gold: #8a6200;
+  --gold-soft: #f3e5b8;
+  --ok: #0f7a56;
+  --ok-soft: #d6efe4;
+  --danger: #b4233f;
+  --danger-soft: #f8dfe4;
+  --warn: #8a5a00;
+  --warn-soft: #f6e8c8;
+  --scrim: rgba(23, 19, 31, 0.55);
+  --font-sans: "Onest", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  color-scheme: light;
+}
+
+html.lynx-dark {
+  --paper: #0f0d16;
+  --raised: #181523;
+  --sunk: #0a0910;
+  --line: #2d2842;
+  --line-strong: #4a4366;
+  --ink: #ece9f5;
+  --ink-2: #c3bdd4;
+  --muted: #9992ad;
+  --accent: #a387ff;
+  --accent-ink: #130b2c;
+  --accent-soft: #2a2050;
+  --gold: #e4b64e;
+  --gold-soft: #33290f;
+  --ok: #5fd3a5;
+  --ok-soft: #0f2c23;
+  --danger: #ff7a93;
+  --danger-soft: #3a1420;
+  --warn: #f0bf5a;
+  --warn-soft: #33260a;
+  --scrim: rgba(0, 0, 0, 0.66);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: var(--font-sans);
+  --color-paper: var(--paper);
+  --color-raised: var(--raised);
+  --color-sunk: var(--sunk);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-gold: var(--gold);
+  --color-gold-soft: var(--gold-soft);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-scrim: var(--scrim);
+}
+
+@layer base {
+  html { background: var(--paper); }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-feature-settings: "tnum" 1;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  h1, h2, h3 { letter-spacing: -0.02em; text-wrap: balance; }
+  p { text-wrap: pretty; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button, a, summary { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+}
+
+/* ------------------------------------------------------------------
+   Shared building blocks. Small radius on controls (8px), a bit larger on
+   panels (12px); borders are 1px hairlines, depth comes from tone.
+   ------------------------------------------------------------------ */
+@layer components {
+  .panel {
+    border: 1px solid var(--line);
+    background: var(--raised);
+    border-radius: 12px;
+    padding: 1rem;
+  }
+  .field {
+    width: 100%;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--paper);
+    color: var(--ink);
+    padding: 0.7rem 0.75rem;
+    font-size: 1rem;
+    line-height: 1.3;
+  }
+  .field::placeholder { color: var(--muted); }
+  .field:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
+  .label { display: block; margin-bottom: 0.3rem; font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+    min-height: 2.75rem; padding: 0 1rem;
+    border: 1px solid var(--line); border-radius: 8px;
+    background: var(--raised); color: var(--ink);
+    font-size: 0.95rem; font-weight: 650; line-height: 1.1; text-align: center;
+    transition: background-color .12s, border-color .12s, transform .08s;
+  }
+  .btn:hover:not(:disabled) { border-color: var(--line-strong); }
+  .btn:active:not(:disabled) { transform: translateY(1px); }
+  .btn:disabled { opacity: .45; }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .btn-primary:hover:not(:disabled) { border-color: var(--accent); filter: brightness(1.08); }
+  .btn-ink { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+  .btn-ink:hover:not(:disabled) { border-color: var(--ink); filter: brightness(1.12); }
+  .btn-danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, transparent); background: transparent; }
+  .btn-danger:hover:not(:disabled) { border-color: var(--danger); background: var(--danger-soft); }
+  .btn-quiet { border-color: transparent; background: var(--sunk); }
+  .btn-lg { min-height: 3.5rem; font-size: 1rem; }
+
+  .chip {
+    display: inline-flex; align-items: center; gap: 0.35rem;
+    min-height: 2.5rem; padding: 0 0.75rem;
+    border: 1px solid var(--line); border-radius: 8px;
+    background: var(--raised); color: var(--ink-2);
+    font-size: 0.875rem; font-weight: 600;
+  }
+  .chip[aria-pressed="true"], .chip.is-on { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+  .chip.is-filled { background: var(--ok-soft); border-color: transparent; color: var(--ok); }
+  .chip.is-empty { border-style: dashed; border-color: var(--line-strong); background: transparent; }
+
+  .note { border-radius: 8px; padding: 0.7rem 0.8rem; font-size: 0.875rem; font-weight: 600; }
+  .note-ok { background: var(--ok-soft); color: var(--ok); }
+  .note-err { background: var(--danger-soft); color: var(--danger); }
+  .note-warn { background: var(--warn-soft); color: var(--warn); }
+
+  .vip-mark { color: var(--gold); font-weight: 700; }
+
+  /* The one memorable thing: a film proof of the real output, with sprocket edges. */
+  .proof { background: #07060b; padding: 0.4rem 0; border-radius: 3px; box-shadow: 0 1px 0 var(--line), 0 18px 40px -22px rgba(0,0,0,.55); }
+  .proof img { display: block; width: 100%; height: auto; }
+  .proof-settle { animation: proof-settle .7s cubic-bezier(.2,.8,.2,1) both; transform-origin: 20% 100%; }
+}
+
+@keyframes proof-settle {
+  from { opacity: 0; transform: rotate(-4deg) translateY(14px); }
+  to { opacity: 1; transform: rotate(-1.2deg); }
+}
+.proof-rot { transform: rotate(-1.2deg); }
+
+@media (prefers-reduced-motion: reduce) {
+  .proof-settle { animation: none; }
+  .btn { transition: none; }
+}

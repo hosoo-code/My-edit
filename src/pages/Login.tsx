@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import PageShell, { card, field, primaryBtn } from "../components/PageShell";
+import PageShell, { BackLink } from "../components/PageShell";
 import type { AuthApi } from "../state/useAuth";
 
 const errText = (e: unknown) => {
@@ -40,19 +40,19 @@ export default function Login({ auth }: { auth: AuthApi }) {
   };
 
   return (
-    <PageShell right={<a href="/" className="rounded-xl border-2 border-[#d9d2e4] bg-white px-3 py-2.5 text-sm font-extrabold">← Нүүр</a>}>
-      <section className={`${card} mx-auto mt-10 max-w-md`}>
-        {!auth.configured && <p className="mb-4 rounded-xl bg-amber-50 p-3 text-sm font-bold text-amber-700">Supabase тохируулаагүй байна (README-г харна уу).</p>}
+    <PageShell right={<BackLink />}>
+      <section className="panel mx-auto mt-10 max-w-md !p-6">
+        {!auth.configured && <p className="note note-warn mb-4">Supabase тохируулаагүй байна (README-г харна уу).</p>}
         <form onSubmit={submit}>
-          <div className="mb-4 grid grid-cols-2 gap-2">
-            {(["login", "register"] as const).map((m) => <button type="button" key={m} onClick={() => { setMode(m); setMsg(null); }} className={`rounded-xl px-3 py-2.5 font-extrabold ${mode === m ? "bg-[#211d2b] text-white" : "bg-[#f0edf6]"}`}>{m === "login" ? "Нэвтрэх" : "Бүртгүүлэх"}</button>)}
+          <div className="mb-5 grid grid-cols-2 gap-1 rounded-lg bg-sunk p-1" role="tablist">
+            {(["login", "register"] as const).map((m) => <button type="button" key={m} onClick={() => { setMode(m); setMsg(null); }} role="tab" aria-selected={mode === m} className={`min-h-10 rounded-md px-3 text-sm font-bold ${mode === m ? "bg-raised text-ink shadow-sm" : "text-muted"}`}>{m === "login" ? "Нэвтрэх" : "Бүртгүүлэх"}</button>)}
           </div>
-          <label className="mb-1 block text-xs font-bold text-[#777181]">Имэйл</label>
-          <input className={field} type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-          <label className="mb-1 mt-3 block text-xs font-bold text-[#777181]">Нууц үг</label>
-          <input className={field} type="password" required minLength={6} autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={(e) => setPassword(e.target.value)} />
-          {msg && <p className={`mt-3 rounded-xl p-3 text-sm font-bold ${msg.ok ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-600"}`}>{msg.text}</p>}
-          <button disabled={busy || !auth.configured} className={`${primaryBtn} mt-4 w-full`}>{busy ? "…" : mode === "login" ? "Нэвтрэх" : "Бүртгүүлэх"}</button>
+          <label htmlFor="email" className="label">Имэйл</label>
+          <input id="email" className="field" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <label htmlFor="password" className="label mt-3">Нууц үг</label>
+          <input id="password" className="field" type="password" required minLength={6} autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={(e) => setPassword(e.target.value)} />
+          {msg && <p className={`note mt-3 ${msg.ok ? "note-ok" : "note-err"}`} role="status">{msg.text}</p>}
+          <button disabled={busy || !auth.configured} className="btn btn-primary btn-lg mt-5 w-full">{busy ? "…" : mode === "login" ? "Нэвтрэх" : "Бүртгүүлэх"}</button>
         </form>
       </section>
     </PageShell>

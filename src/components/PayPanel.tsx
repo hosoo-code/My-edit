@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Icon from "./Icon";
 import { formatMNT, type Plan } from "../lib/plans";
 import type { AuthApi } from "../state/useAuth";
 
@@ -44,25 +45,25 @@ export default function PayPanel({ auth, plan }: { auth: AuthApi; plan: Plan }) 
 
   if (paid) return (
     <div className="text-center">
-      <div className="text-5xl">✅</div>
-      <p className="mt-3 text-lg font-extrabold">Төлбөр баталгаажлаа!</p>
-      <p className="mt-1 text-sm text-[#777181]">{kind === "skins" ? `${skinCount} skin-ийн эрх нэмэгдлээ. Editor руу буцаад “Save photo” дарна уу.` : "VIP эрх идэвхжлээ."}</p>
-      <a href="/editor" className="mt-4 block rounded-2xl border-[3px] border-[#19171f] bg-[#12bd88] px-4 py-3 text-center font-extrabold text-[#073d30]">{kind === "skins" ? "Editor руу буцах" : "Edit хийх"}</a>
+      <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-ok-soft text-ok"><Icon name="check" size={26} /></span>
+      <p className="mt-3 text-lg font-extrabold">Төлбөр баталгаажлаа</p>
+      <p className="mt-1 text-sm text-muted">{kind === "skins" ? `${skinCount} skin-ийн эрх нэмэгдлээ. Editor руу буцаад “Save photo” дарна уу.` : "VIP эрх идэвхжлээ."}</p>
+      <a href="/editor" className="btn btn-primary btn-lg mt-4 w-full">{kind === "skins" ? "Editor руу буцах" : "Edit хийх"}</a>
     </div>
   );
   if (pid) return (
     <div className="text-center">
-      <p className="py-6 text-sm text-[#777181]">Төлбөр шалгаж байна…</p>
-      <button onClick={start} disabled={busy} className="text-xs font-bold underline">Дахин төлөх</button>
-      {error && <p className="mt-3 rounded-xl bg-rose-50 p-3 text-sm font-bold text-rose-600">{error}</p>}
+      <p className="py-6 text-sm text-muted">Төлбөр шалгаж байна…</p>
+      <button onClick={start} disabled={busy} className="text-sm font-semibold text-ink-2 underline underline-offset-2">Дахин төлөх</button>
+      {error && <p className="note note-err mt-3" role="alert">{error}</p>}
     </div>
   );
   return (
     <div className="text-center">
-      <p className="text-4xl font-black">{formatMNT(plan.amount)}</p>
-      <p className="mt-1 text-sm text-[#777181]">{plan.days} хоногийн VIP эрх</p>
-      <button onClick={start} disabled={busy} className="mt-4 min-h-12 w-full rounded-xl border-[3px] border-[#19171f] bg-[#12bd88] font-extrabold text-[#073d30] disabled:opacity-60">{busy ? "Түр хүлээнэ үү…" : "Wire-ээр төлөх (QPay)"}</button>
-      {error && <p className="mt-3 rounded-xl bg-rose-50 p-3 text-sm font-bold text-rose-600">{error}</p>}
+      <p className="text-4xl font-extrabold tabular-nums">{formatMNT(plan.amount)}</p>
+      <p className="mt-1 text-sm text-muted">{plan.days} хоногийн VIP эрх</p>
+      <button onClick={start} disabled={busy} className="btn btn-primary btn-lg mt-5 w-full">{busy ? "Түр хүлээнэ үү…" : "Wire-ээр төлөх (QPay)"}</button>
+      {error && <p className="note note-err mt-3" role="alert">{error}</p>}
     </div>
   );
 }

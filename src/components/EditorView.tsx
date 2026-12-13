@@ -8,6 +8,8 @@ import { CANVAS_W, computeLayout, drawTemplate, removeBadge, visibleCounts } fro
 import { CATEGORIES, CATEGORY_LABEL, SLOT_COUNTS, type Category } from "../lib/types";
 import type { EditorApi } from "../state/useEditor";
 import TemplatePicker from "./TemplatePicker";
+import Icon from "./Icon";
+import { ThemeButton } from "./PageShell";
 import { TEMPLATES, getTemplateMeta } from "../lib/template";
 
 interface Props {
@@ -28,7 +30,7 @@ const storePaid = (s: Set<string>) => { try { localStorage.setItem(PAID_KEY, JSO
 export default function EditorView({ editor, toast, account }: Props) {
   const { slots, skins, info, fit, selected, templateId } = editor;
   const vip = account ? account.vip : true; // no account object = local dev mode, everything unlocked
-  const VIP_CROP_MSG = "Авто crop нь VIP 👑 эрхтэй хэрэглэгчдэд нээлттэй";
+  const VIP_CROP_MSG = "Авто crop нь VIP эрхтэй хэрэглэгчдэд нээлттэй";
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const images = useRef(new Map<string, HTMLImageElement>());
   const [version, setVersion] = useState(0);
@@ -326,26 +328,32 @@ export default function EditorView({ editor, toast, account }: Props) {
     } catch (e) { toast((e as Error).message, "err"); setPayBusy(false); }
   };
 
-  const tabClass = (category: Category) => `min-h-[58px] flex-1 rounded-[22px] border-[3px] border-[#19171f] bg-white px-2 text-[15px] font-extrabold text-[#24212b] shadow-[3px_4px_0_#19171f] active:translate-y-[2px] active:shadow-none ${activeCategory === category ? "ring-2 ring-[#c6a6ff]" : ""}`;
+  const tabClass = (category: Category) => `btn min-h-14 flex-1 !px-2 text-[15px] ${activeCategory === category ? "btn-ink" : ""}`;
+  const unpaidInfo = (() => {
+    if (!account || vip) return null;
+    const paid = loadPaid();
+    const unpaid = (slots.skin.filter(Boolean) as string[]).filter((id) => !paid.has(skins[id]?.hash || id)).length;
+    return { unpaid, due: Math.max(0, unpaid - account.skinCredits) };
+  })();
 
   return (
-    <div className={`min-h-screen bg-[#f7f5ff] pb-28 text-[#201d28]`} style={{ backgroundImage: "radial-gradient(circle, rgba(91,78,120,.12) 1.2px, transparent 1.3px)", backgroundSize: "28px 28px" }}>
-      <header className="border-b border-[#ded9e8] bg-[#f7f5ff]/95">
-        <div className="mx-auto max-w-5xl px-4 pb-4 pt-5">
-          <div className="mb-4 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-3"><img src="/logo.png" alt="Arhat Editor" className="h-11 w-11 rounded-xl" /><span className="text-[22px] font-black tracking-tight">Arhat Editor</span></div>
+    <div className="min-h-screen bg-paper pb-32 text-ink">
+      <header className="border-b border-line">
+        <div className="mx-auto max-w-5xl px-4 pb-3 pt-4">
+          <div className="flex items-center justify-between gap-2">
+            <a href="/" className="flex items-center gap-2.5"><img src="/logo.png" alt="" className="h-10 w-10 rounded-[10px]" /><span className="text-lg font-extrabold tracking-tight">Arhat Edit</span></a>
             <div className="flex items-center gap-2">
-              <a href="/" className="rounded-2xl border-2 border-[#d9d2e4] bg-white px-4 py-2.5 text-sm font-bold text-[#201d28]">← Нүүр</a>
-              <button onClick={toggleTheme} aria-label="Theme" className={`flex h-11 w-[74px] items-center rounded-full border-2 border-[#8b6cf0] px-1 ${dark ? "justify-end bg-[#a58bf5]" : "justify-start bg-[#d9ccfb]"}`}><span className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-base">{dark ? "🌙" : "☀️"}</span></button>
+              <a href="/" className="btn btn-quiet !min-h-10 text-sm"><Icon name="back" size={16} />Нүүр</a>
+              <ThemeButton dark={dark} toggle={toggleTheme} />
             </div>
           </div>
-          <div className="inline-flex rounded-full border-2 border-[#d9d2e4] bg-white/80 px-4 py-1.5 text-[11px] font-extrabold tracking-[.16em] text-[#716a80]">ACCOUNT EDITOR</div>
-          <h1 className="mt-2 text-[34px] font-black leading-none tracking-tight">Arhat Edit</h1>
           {account && (
-            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-[#777181]">
+            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
               <span className="break-all">{account.email}</span>
-              {account.vip ? <span className="font-extrabold text-emerald-600">VIP 👑 · {account.free ? "Үнэгүй" : `${account.daysLeft} хоног`}</span> : <a href="/payment" className="font-extrabold text-emerald-600">Энгийн · VIP эрх авах 👑</a>}
-              <button onClick={account.onSignOut} className="font-extrabold text-[#514b5e] underline">Гарах</button>
+              {account.vip
+                ? <span className="vip-mark inline-flex items-center gap-1"><Icon name="crown" size={15} />VIP · {account.free ? "үнэгүй" : `${account.daysLeft} хоног`}</span>
+                : <a href="/payment" className="font-semibold text-accent underline underline-offset-2">Энгийн эрх · VIP авах</a>}
+              <button onClick={account.onSignOut} className="font-semibold text-ink-2 underline underline-offset-2">Гарах</button>
             </div>
           )}
         </div>
@@ -353,11 +361,12 @@ export default function EditorView({ editor, toast, account }: Props) {
 
       <main className="mx-auto max-w-5xl px-4 py-5">
         {/* Section tabs come from the selected template: each template decides which sections and upload slots it has */}
-        <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${templateSections.length}, minmax(0, 1fr))` }}>
+        <div className="flex gap-2">
           {templateSections.map((sec) => (
             <button
               key={sec.cat}
               className={tabClass(sec.cat)}
+              aria-pressed={activeCategory === sec.cat}
               onClick={() => {
                 editor.setSelected(null);
                 if (sec.slots.length > 1) { setActiveCategory(sec.cat); return; } // pick a slot below
@@ -367,8 +376,8 @@ export default function EditorView({ editor, toast, account }: Props) {
           ))}
         </div>
         {activeSection && activeSection.slots.length > 1 && (
-          <div className="mt-3 rounded-[20px] border border-[#ded9e8] bg-white p-3 shadow-sm">
-            {activeSection.hint && <div className="mb-2 text-xs font-semibold text-[#777181]">{activeSection.hint}</div>}
+          <div className="panel mt-3 !p-3">
+            {activeSection.hint && <div className="mb-2 text-sm text-muted">{activeSection.hint}</div>}
             <div className="flex flex-wrap gap-2">
               {activeSection.slots.map((sl) => {
                 const filled = !!slots[activeSection.cat][sl.index];
@@ -382,24 +391,24 @@ export default function EditorView({ editor, toast, account }: Props) {
                       startSlot.current = sl.index;
                       categoryFileRefs.current[activeSection.cat]?.click();
                     }}
-                    className={`min-h-11 rounded-xl border-2 px-3 text-sm font-bold ${filled ? "border-[#12bd88] bg-[#e9fbf4] text-[#0c7a58]" : "border-dashed border-[#c9c2d8] bg-white text-[#514b5e]"} ${isSel ? "ring-2 ring-[#d52e58]" : ""}`}
-                  >{filled ? "✓ " : "+ "}{sl.label}</button>
+                    className={`chip ${filled ? "is-filled" : "is-empty"} ${isSel ? "!outline !outline-2 !outline-offset-2 !outline-accent" : ""}`}
+                  ><Icon name={filled ? "check" : "plus"} size={15} />{sl.label}</button>
                 );
               })}
             </div>
-            <div className="mt-2 text-[11px] text-[#777181]">Хоосон слот дээр дарж зураг нэмнэ · ✓ дээр дарж сонгоод солих/устгана</div>
+            <div className="mt-2 text-xs text-muted">Хоосон слот дээр дарж зураг нэмнэ. Дүүрсэн слотыг сонгоод солих эсвэл устгана.</div>
           </div>
         )}
 
         <TemplatePicker value={templateId} onChange={(id) => { editor.setSelected(null); editor.setTemplateId(id); setRowSize(TEMPLATES.find((t) => t.id === id)?.defaultRowSize ?? 10); }} />
 
-        <div className="mt-5 rounded-[20px] border border-[#ded9e8] bg-white p-3 shadow-sm">
-          <div className="mb-2 text-sm font-extrabold text-[#514b5e]">Collection crop төрөл сонгох</div>
+        <div className="panel mt-4 !p-3">
+          <div className="mb-2 text-sm font-bold text-ink-2">Collection crop төрөл сонгох</div>
           <div className="grid grid-cols-2 gap-2">
-            <button type="button" aria-pressed={cropPlatform === "android"} onClick={() => setCropPlatform("android")} className={`min-h-12 rounded-xl border-2 px-3 text-sm font-extrabold ${cropPlatform === "android" ? "border-[#8b6cf0] bg-[#eee7ff] text-[#38245f]" : "border-[#ded9e8] bg-white text-[#777181]"}`}>🤖 Android Crop</button>
-            <button type="button" aria-pressed={cropPlatform === "ios"} onClick={() => setCropPlatform("ios")} className={`min-h-12 rounded-xl border-2 px-3 text-sm font-extrabold ${cropPlatform === "ios" ? "border-[#8b6cf0] bg-[#eee7ff] text-[#38245f]" : "border-[#ded9e8] bg-white text-[#777181]"}`}> iOS Crop</button>
+            <button type="button" className="chip !min-h-12 justify-center" aria-pressed={cropPlatform === "android"} onClick={() => setCropPlatform("android")}><Icon name="android" />Android</button>
+            <button type="button" className="chip !min-h-12 justify-center" aria-pressed={cropPlatform === "ios"} onClick={() => setCropPlatform("ios")}><Icon name="apple" />iOS</button>
           </div>
-          <p className="mt-2 text-[11px] text-[#777181]">Оруулах Collection screenshot-ийн төхөөрөмжтэй тааруулж сонгоно.{vip ? "" : " Авто crop нь VIP 👑 эрхтэй."}</p>
+          <p className="mt-2 text-xs text-muted">Оруулах Collection screenshot-ийн төхөөрөмжтэй тааруулж сонгоно.{vip ? "" : " Авто crop нь VIP эрхтэй."}</p>
         </div>
 
         {CATEGORIES.map((category) => (
@@ -407,125 +416,121 @@ export default function EditorView({ editor, toast, account }: Props) {
         ))}
 
         <input ref={autoRef} type="file" multiple accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" className="hidden" onChange={(event) => { void autoCropShots(event.target.files); event.target.value = ""; }} />
-        <button onClick={openAutoCrop} disabled={!!autoBusy} className="mt-5 flex min-h-[68px] w-full items-center justify-center gap-2 rounded-[22px] border-[3px] border-[#19171f] bg-[#c6a6ff] px-3 text-[16px] font-extrabold text-[#24212b] shadow-[3px_4px_0_#19171f] active:translate-y-[2px] active:shadow-none disabled:opacity-60">{autoBusy ?? `✂️ Collection screenshot оруулах (авто crop)${vip ? "" : " 👑"}`}</button>
+        <button onClick={openAutoCrop} disabled={!!autoBusy} className="btn btn-ink btn-lg mt-4 w-full !min-h-16"><Icon name="scissors" size={20} />{autoBusy ?? "Collection screenshot оруулах (авто crop)"}{!autoBusy && !vip && <span className="rounded bg-gold-soft px-1.5 py-0.5 text-xs font-bold text-gold">VIP</span>}</button>
         <div className="mt-3 grid grid-cols-2 gap-3">
-          <button onClick={() => setAddOpen(true)} className="min-h-[62px] rounded-[22px] border-[3px] border-[#19171f] bg-white px-3 text-[16px] font-extrabold shadow-[3px_4px_0_#19171f] active:translate-y-[2px] active:shadow-none">+ Add Photos</button>
-          <button onClick={() => { if (confirm("Clear all Profile, Collection and Favorite photos?")) { editor.clearAll(); toast("All photos cleared"); } }} className="min-h-[62px] rounded-[22px] border-[3px] border-[#c83e60] bg-transparent px-3 text-[16px] font-extrabold text-[#c83e60]">Clear All</button>
+          <button onClick={() => setAddOpen(true)} className="btn btn-lg"><Icon name="plus" size={18} />Add Photos</button>
+          <button onClick={() => { if (confirm("Clear all Profile, Collection and Favorite photos?")) { editor.clearAll(); toast("All photos cleared"); } }} className="btn btn-danger btn-lg">Clear All</button>
         </div>
 
-        { (
-          <div className="mt-5 flex items-center justify-between rounded-[20px] border border-[#ded9e8] bg-white px-4 py-3 shadow-sm">
-            <span className="text-sm font-semibold text-[#777181]">Row size</span>
-            <button aria-label="Decrease row size" onClick={() => setRowSize((v) => Math.max(5, v - 1))} disabled={rowSize <= 5} className="h-12 w-12 rounded-xl border-[3px] border-[#201d28] bg-white text-2xl font-bold disabled:opacity-35">−</button>
-            <span className="min-w-8 text-center text-xl font-extrabold tabular-nums">{rowSize}</span>
-            <button aria-label="Increase row size" onClick={() => { if (!vip && rowSize >= FREE_MAX_ROW) { toast(`Row size ${FREE_MAX_ROW}-аас дээш VIP 👑 эрх шаардлагатай`, "warn"); return; } setRowSize((v) => Math.min(MAX_ROW, v + 1)); }} disabled={rowSize >= MAX_ROW} className="h-12 w-12 rounded-xl border-[3px] border-[#201d28] bg-white text-2xl font-bold disabled:opacity-35">+</button>
+        <div className="panel mt-4 flex items-center justify-between gap-3 !py-2.5">
+          <span className="text-sm font-semibold text-ink-2">Row size</span>
+          <div className="flex items-center gap-2">
+            <button aria-label="Decrease row size" onClick={() => setRowSize((v) => Math.max(5, v - 1))} disabled={rowSize <= 5} className="btn h-11 w-11 !min-h-0 !p-0 text-xl">−</button>
+            <span className="min-w-9 text-center text-xl font-extrabold tabular-nums">{rowSize}</span>
+            <button aria-label="Increase row size" onClick={() => { if (!vip && rowSize >= FREE_MAX_ROW) { toast(`Row size ${FREE_MAX_ROW}-аас дээш VIP эрх шаардлагатай`, "warn"); return; } setRowSize((v) => Math.min(MAX_ROW, v + 1)); }} disabled={rowSize >= MAX_ROW} className="btn h-11 w-11 !min-h-0 !p-0 text-xl">+</button>
           </div>
-        )}
-
-        <div className="mt-8 border-[3px] border-[#19171f] bg-[#f7f5ff] shadow-[8px_8px_0_#19171f]">
-          <canvas ref={canvasRef} onClick={onCanvasTap} className="block h-auto w-full touch-manipulation" style={{ aspectRatio: `${CANVAS_W} / ${layout.height}` }} />
         </div>
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#777181]">
+
+        <div className="mt-6 overflow-hidden rounded-lg border border-line bg-sunk p-2 sm:p-3">
+          <canvas ref={canvasRef} onClick={onCanvasTap} className="block h-auto w-full touch-manipulation rounded-[3px]" style={{ aspectRatio: `${CANVAS_W} / ${layout.height}` }} />
+        </div>
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm text-muted">
           <span>{totalFilled} photos placed</span>
-          <span>Tap a section title or tab to add there · "+ ADD" adds a skin</span>
+          <span>Tap a section title or tab to add there. "+ ADD" adds a skin.</span>
         </div>
 
         {selected && (
-          <section className="mt-4 rounded-2xl border border-[#d9d2e4] bg-white p-4 shadow-sm">
+          <section className="panel mt-4">
             <div className="mb-3 flex items-center justify-between gap-2">
-              <div className="text-sm font-extrabold">{CATEGORY_LABEL[selected.cat]} · Slot {selected.index + 1} {selId ? "(filled)" : "(empty)"}</div>
-              <button onClick={() => editor.setSelected(null)} className="rounded-lg bg-[#f0edf6] px-3 py-2 text-xs font-bold">Close</button>
+              <div className="text-sm font-bold">{CATEGORY_LABEL[selected.cat]} · Slot {selected.index + 1} <span className="font-medium text-muted">{selId ? "(filled)" : "(empty)"}</span></div>
+              <button onClick={() => editor.setSelected(null)} className="btn btn-quiet !min-h-9 text-xs">Close</button>
             </div>
             <div className="grid grid-cols-2 gap-2">
-              <button onClick={() => fileRef.current?.click()} className="min-h-11 rounded-xl bg-[#eee8fb] px-3 text-sm font-bold">{selId ? "Replace image" : "Upload image here"}</button>
-              <button disabled={!selId} onClick={() => { editor.removeAt(selected); toast("Photo removed"); }} className="min-h-11 rounded-xl bg-rose-50 px-3 text-sm font-bold text-rose-600 disabled:opacity-30">Remove photo</button>
+              <button onClick={() => fileRef.current?.click()} className="btn btn-quiet">{selId ? "Replace image" : "Upload image here"}</button>
+              <button disabled={!selId} onClick={() => { editor.removeAt(selected); toast("Photo removed"); }} className="btn btn-danger">Remove photo</button>
             </div>
-            <div className="mt-3 grid grid-cols-3 gap-2">
-              {CATEGORIES.filter((category) => category !== selected.cat).map((category) => <button key={category} disabled={!selId} onClick={() => { const to = editor.moveToCategory(selected, category); if (to) { editor.setSelected(to); setActiveCategory(category); } else toast(`${CATEGORY_LABEL[category]} is full`, "warn"); }} className="min-h-10 rounded-lg bg-[#f0edf6] text-xs font-bold disabled:opacity-30">Move to {CATEGORY_LABEL[category]}</button>)}
+            <div className="mt-2 grid grid-cols-3 gap-2">
+              {CATEGORIES.filter((category) => category !== selected.cat).map((category) => <button key={category} disabled={!selId} onClick={() => { const to = editor.moveToCategory(selected, category); if (to) { editor.setSelected(to); setActiveCategory(category); } else toast(`${CATEGORY_LABEL[category]} is full`, "warn"); }} className="btn btn-quiet !min-h-10 !px-2 text-xs">Move to {CATEGORY_LABEL[category]}</button>)}
             </div>
             <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" className="hidden" onChange={async (event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) { try { await editor.setFromFile(selected, file, file.name); toast("Photo added"); } catch { toast("Could not read this image", "err"); } } }} />
           </section>
         )}
 
-        <button onClick={() => setAddOpen(true)} className="mt-8 flex min-h-[100px] w-full items-center justify-center rounded-[28px] border-[3px] border-dashed border-[#777181] bg-white/70 px-4 text-center text-lg font-extrabold text-[#292532]">Add photos — click here</button>
+        <button onClick={() => setAddOpen(true)} className="mt-6 flex min-h-24 w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-line-strong/60 px-4 text-center text-base font-semibold text-ink-2 hover:border-accent hover:text-accent"><Icon name="plus" />Зураг нэмэх</button>
 
-        <details open className="mt-4 rounded-2xl border border-[#ded9e8] bg-white/90 px-4 py-3 text-xs text-[#777181]">
-          <summary className="cursor-pointer font-extrabold text-[#4f4a5c]">Advanced image settings</summary>
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <span>Export resolution</span>
-              {[1, 2, 3, 4, 6].map((value) => <button key={value} onClick={() => { if (!vip && value > FREE_MAX_SCALE) { toast("Өндөр чанар нь VIP 👑 эрхтэй", "warn"); return; } setScale(value); }} className={`rounded-lg px-3 py-2 font-bold ${scale === value ? "bg-[#211d2b] text-white" : "bg-[#f0edf6] text-[#55505f]"}`}>{value}×{!vip && value > FREE_MAX_SCALE ? " 👑" : ""}</button>)}
-            </div>
+        <details open className="panel mt-4 !py-3 text-sm text-muted">
+          <summary className="font-bold text-ink-2">Advanced image settings</summary>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <span>Export resolution</span>
+            {[1, 2, 3, 4, 6].map((value) => <button key={value} aria-pressed={scale === value} onClick={() => { if (!vip && value > FREE_MAX_SCALE) { toast("Өндөр чанар нь VIP эрхтэй", "warn"); return; } setScale(value); }} className="chip !min-h-10 tabular-nums">{value}×{!vip && value > FREE_MAX_SCALE && <Icon name="crown" size={13} className="text-gold" />}</button>)}
           </div>
         </details>
       </main>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#ded9e8] bg-[#f7f5ff]/95 p-3 backdrop-blur">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper/95 p-3 backdrop-blur">
         <div className="mx-auto max-w-5xl">
-          <button onClick={() => void savePhoto()} disabled={saving} className="min-h-[68px] w-full rounded-[22px] border-[3px] border-[#19171f] bg-[#12bd88] px-3 text-base font-extrabold text-[#073d30] shadow-[3px_4px_0_#19171f] disabled:opacity-60">{saving ? "Saving…" : "Save photo"}</button>
-          {account && !vip && (() => {
-            const paid = loadPaid();
-            const unpaid = (slots.skin.filter(Boolean) as string[]).filter((id) => !paid.has(skins[id]?.hash || id)).length;
-            const due = Math.max(0, unpaid - account.skinCredits);
-            return <p className="mt-1 text-center text-[11px] font-bold text-[#777181]">{unpaid === 0 ? "Төлөх skin алга · үнэгүй хадгална" : `${unpaid} skin × ${formatMNT(account.skinPrice)}${account.skinCredits ? ` · эрх ${account.skinCredits}` : ""} = ${formatMNT(due * account.skinPrice)}`} · VIP бол үнэгүй</p>;
-          })()}
+          <button onClick={() => void savePhoto()} disabled={saving} className="btn btn-primary btn-lg w-full !min-h-14">{saving ? "Saving…" : "Save photo"}</button>
+          {unpaidInfo && account && (
+            <p className="mt-1.5 text-center text-xs text-muted">{unpaidInfo.unpaid === 0 ? "Төлөх skin алга, үнэгүй хадгална" : `${unpaidInfo.unpaid} skin × ${formatMNT(account.skinPrice)}${account.skinCredits ? ` · эрх ${account.skinCredits}` : ""} = ${formatMNT(unpaidInfo.due * account.skinPrice)}`} · VIP бол үнэгүй</p>
+          )}
         </div>
       </div>
+
       {payAsk && account && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 sm:items-center" onClick={() => !payBusy && setPayAsk(null)}>
-          <div className="w-full max-w-sm rounded-[28px] border-[3px] border-[#19171f] bg-white p-5 text-[#201d28] shadow-[6px_6px_0_#19171f]" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-lg font-black">Skin-ийн төлбөр</h3>
-            <p className="mt-1 text-sm text-[#777181]">Энгийн эрхээр хадгалахад skin бүр {formatMNT(account.skinPrice)}. VIP 👑 эрхтэй бол үнэгүй.</p>
-            <div className="mt-4 space-y-1 rounded-2xl bg-[#f0edf6] p-3 text-sm font-bold">
-              <div className="flex justify-between"><span>Төлөх skin</span><span>{payAsk.missing}</span></div>
-              {account.skinCredits > 0 && <div className="flex justify-between text-[#777181]"><span>Үлдэгдэл эрх</span><span>{account.skinCredits}</span></div>}
-              <div className="flex justify-between border-t border-[#d9d2e4] pt-2 text-base font-black"><span>Нийт</span><span>{formatMNT(payAsk.missing * account.skinPrice)}</span></div>
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-scrim p-4 sm:items-center" onClick={() => !payBusy && setPayAsk(null)}>
+          <div role="dialog" aria-modal="true" aria-label="Skin-ийн төлбөр" className="w-full max-w-sm rounded-xl border border-line bg-raised p-5 text-ink" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-lg font-bold">Skin-ийн төлбөр</h3>
+            <p className="mt-1 text-sm text-muted">Энгийн эрхээр хадгалахад skin бүр {formatMNT(account.skinPrice)}. VIP эрхтэй бол үнэгүй.</p>
+            <div className="mt-4 space-y-1 rounded-lg bg-sunk p-3 text-sm font-semibold">
+              <div className="flex justify-between"><span>Төлөх skin</span><span className="tabular-nums">{payAsk.missing}</span></div>
+              {account.skinCredits > 0 && <div className="flex justify-between text-muted"><span>Үлдэгдэл эрх</span><span className="tabular-nums">{account.skinCredits}</span></div>}
+              <div className="flex justify-between border-t border-line pt-2 text-base font-extrabold"><span>Нийт</span><span className="tabular-nums">{formatMNT(payAsk.missing * account.skinPrice)}</span></div>
             </div>
-            <button onClick={() => void payForSkins()} disabled={payBusy} className="mt-4 min-h-12 w-full rounded-xl border-[3px] border-[#19171f] bg-[#12bd88] font-extrabold text-[#073d30] disabled:opacity-60">{payBusy ? "Түр хүлээнэ үү…" : "QPay-ээр төлөх"}</button>
-            <p className="mt-2 text-center text-xs text-[#777181]">Төлсний дараа энд буцаж ирээд “Save photo” дарна. Зураг чинь төхөөрөмж дээрээ хадгалагдсан хэвээр байна.</p>
-            <button onClick={() => setPayAsk(null)} disabled={payBusy} className="mt-2 min-h-11 w-full rounded-xl bg-[#f0edf6] font-bold">Болих</button>
+            <button onClick={() => void payForSkins()} disabled={payBusy} className="btn btn-primary btn-lg mt-4 w-full">{payBusy ? "Түр хүлээнэ үү…" : "QPay-ээр төлөх"}</button>
+            <p className="mt-2 text-center text-xs text-muted">Төлсний дараа энд буцаж ирээд “Save photo” дарна. Зураг чинь төхөөрөмж дээрээ хадгалагдсан хэвээр байна.</p>
+            <button onClick={() => setPayAsk(null)} disabled={payBusy} className="btn btn-quiet mt-2 w-full">Болих</button>
           </div>
         </div>
       )}
-      <button onClick={() => setFbOpen(true)} className="fixed bottom-24 right-3 z-30 rounded-full border-[3px] border-[#19171f] bg-white px-4 py-2 text-sm font-extrabold shadow-[3px_4px_0_#19171f]">💬 Санал, гомдол</button>
+      <button onClick={() => setFbOpen(true)} className="btn fixed bottom-24 right-3 z-30 !min-h-10 rounded-full text-sm shadow-lg"><Icon name="chat" size={16} />Санал, гомдол</button>
 
       {addOpen && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 sm:items-center" onClick={() => setAddOpen(false)}>
-          <div className="w-full max-w-md rounded-3xl border-[3px] border-[#19171f] bg-white p-5 text-[#201d28]" onClick={(e) => e.stopPropagation()}>
-            <div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-black">Зураг нэмэх</h2><button onClick={() => setAddOpen(false)} aria-label="Close">✕</button></div>
-            <button onClick={() => { setAddOpen(false); openAutoCrop(); }} className="mb-3 flex w-full items-center gap-3 rounded-2xl border-2 border-[#8b6cf0] bg-[#f3edff] p-4 text-left"><span className="text-2xl">✂️</span><span><b className="block">Collection screenshot ({cropPlatform === "ios" ? "iOS" : "Android"} crop){vip ? "" : " 👑 VIP"}</b><span className="text-xs text-[#777181]">Сонгосон төхөөрөмжийн grid-д тааруулж skin card бүрийг бүтнээр нь crop хийнэ</span></span></button>
-            <button onClick={() => { setAddOpen(false); openCategoryUpload("skin"); }} className="mb-3 flex w-full items-center gap-3 rounded-2xl border-2 border-[#d9d2e4] p-4 text-left"><span className="text-2xl">📁</span><span><b className="block">Өөрөө оруулах</b><span className="text-xs text-[#777181]">Утас эсвэл компьютероосоо зураг сонгох</span></span></button>
-            <button onClick={() => { setAddOpen(false); setSkinOpen(true); }} className="flex w-full items-center gap-3 rounded-2xl border-2 border-[#d9d2e4] p-4 text-left"><span className="text-2xl">🔎</span><span><b className="block">Skin хайх</b><span className="text-xs text-[#777181]">MLBB skin-ийг нэрээр нь database-аас хайх</span></span></button>
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-scrim p-4 sm:items-center" onClick={() => setAddOpen(false)}>
+          <div role="dialog" aria-modal="true" aria-label="Зураг нэмэх" className="w-full max-w-md rounded-xl border border-line bg-raised p-5 text-ink" onClick={(e) => e.stopPropagation()}>
+            <div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-bold">Зураг нэмэх</h2><button onClick={() => setAddOpen(false)} aria-label="Close" className="btn btn-quiet h-10 w-10 !min-h-0 !p-0"><Icon name="close" /></button></div>
+            <button onClick={() => { setAddOpen(false); openAutoCrop(); }} className="mb-2 flex w-full items-start gap-3 rounded-lg border border-accent bg-accent-soft p-4 text-left"><Icon name="scissors" size={22} className="mt-0.5 text-accent" /><span><b className="block">Collection screenshot ({cropPlatform === "ios" ? "iOS" : "Android"} crop){vip ? "" : " · VIP"}</b><span className="text-sm text-ink-2">Сонгосон төхөөрөмжийн grid-д тааруулж skin card бүрийг бүтнээр нь crop хийнэ</span></span></button>
+            <button onClick={() => { setAddOpen(false); openCategoryUpload("skin"); }} className="mb-2 flex w-full items-start gap-3 rounded-lg border border-line p-4 text-left hover:border-line-strong"><Icon name="folder" size={22} className="mt-0.5 text-ink-2" /><span><b className="block">Өөрөө оруулах</b><span className="text-sm text-muted">Утас эсвэл компьютероосоо зураг сонгох</span></span></button>
+            <button onClick={() => { setAddOpen(false); setSkinOpen(true); }} className="flex w-full items-start gap-3 rounded-lg border border-line p-4 text-left hover:border-line-strong"><Icon name="search" size={22} className="mt-0.5 text-ink-2" /><span><b className="block">Skin хайх</b><span className="text-sm text-muted">MLBB skin-ийг нэрээр нь database-аас хайх</span></span></button>
           </div>
         </div>
       )}
 
       {skinOpen && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 sm:items-center" onClick={() => setSkinOpen(false)}>
-          <div className="max-h-[85vh] w-full max-w-md overflow-auto rounded-3xl border-[3px] border-[#19171f] bg-white p-5 text-[#201d28]" onClick={(e) => e.stopPropagation()}>
-            <div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-black">MLBB skin хайх</h2><button onClick={() => setSkinOpen(false)} aria-label="Close">✕</button></div>
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-scrim p-4 sm:items-center" onClick={() => setSkinOpen(false)}>
+          <div role="dialog" aria-modal="true" aria-label="MLBB skin хайх" className="max-h-[85vh] w-full max-w-md overflow-auto rounded-xl border border-line bg-raised p-5 text-ink" onClick={(e) => e.stopPropagation()}>
+            <div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-bold">MLBB skin хайх</h2><button onClick={() => setSkinOpen(false)} aria-label="Close" className="btn btn-quiet h-10 w-10 !min-h-0 !p-0"><Icon name="close" /></button></div>
             <form onSubmit={(e) => { e.preventDefault(); void searchSkins(); }} className="flex gap-2">
-              <input value={skinQuery} onChange={(e) => setSkinQuery(e.target.value)} placeholder="Skin-ий нэрийг бичнэ үү" className="min-w-0 flex-1 rounded-xl border-2 border-[#d9d2e4] px-3 py-2" />
-              <button className="rounded-xl bg-[#211d2b] px-4 font-bold text-white">{skinBusy ? "…" : "Хайх"}</button>
+              <input value={skinQuery} onChange={(e) => setSkinQuery(e.target.value)} placeholder="Skin-ий нэрийг бичнэ үү" aria-label="Skin-ий нэр" className="field min-w-0 flex-1" />
+              <button className="btn btn-ink">{skinBusy ? "…" : "Хайх"}</button>
             </form>
             <div className="mt-3 grid grid-cols-3 gap-2">
-              {skinResults.map((r) => <button key={r.name} onClick={() => void pickSkin(r)} className="text-xs font-bold"><img src={r.image} alt={r.name} className="aspect-square w-full rounded-lg object-cover" />{r.name}</button>)}
+              {skinResults.map((r) => <button key={r.name} onClick={() => void pickSkin(r)} className="text-left text-xs font-semibold"><img src={r.image} alt={r.name} className="mb-1 aspect-square w-full rounded-md object-cover" />{r.name}</button>)}
             </div>
           </div>
         </div>
       )}
 
       {fbOpen && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 sm:items-center" onClick={() => setFbOpen(false)}>
-          <div className="w-full max-w-md rounded-3xl border-[3px] border-[#19171f] bg-white p-5 text-[#201d28]" onClick={(e) => e.stopPropagation()}>
-            <h2 className="mb-3 text-lg font-black">Санал, гомдол</h2>
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-scrim p-4 sm:items-center" onClick={() => setFbOpen(false)}>
+          <div role="dialog" aria-modal="true" aria-label="Санал, гомдол" className="w-full max-w-md rounded-xl border border-line bg-raised p-5 text-ink" onClick={(e) => e.stopPropagation()}>
+            <h2 className="mb-3 text-lg font-bold">Санал, гомдол</h2>
             <div className="mb-3 grid grid-cols-3 gap-2">
-              {([["suggestion", "Санал"], ["complaint", "Гомдол"], ["skin", "Skin хүсэлт"]] as const).map(([k, label]) => <button key={k} onClick={() => setFbType(k)} className={`rounded-xl px-2 py-2 text-sm font-bold ${fbType === k ? "bg-[#211d2b] text-white" : "bg-[#f0edf6]"}`}>{label}</button>)}
+              {([["suggestion", "Санал"], ["complaint", "Гомдол"], ["skin", "Skin хүсэлт"]] as const).map(([k, label]) => <button key={k} aria-pressed={fbType === k} onClick={() => setFbType(k)} className="chip justify-center !px-2">{label}</button>)}
             </div>
-            <textarea value={fbText} onChange={(e) => setFbText(e.target.value)} rows={5} className="w-full rounded-xl border-2 border-[#d9d2e4] p-3" />
+            <textarea value={fbText} onChange={(e) => setFbText(e.target.value)} rows={5} aria-label="Мессеж" className="field" />
             <div className="mt-3 grid grid-cols-2 gap-2">
-              <button onClick={() => setFbOpen(false)} className="min-h-11 rounded-xl bg-[#f0edf6] font-bold">Болих</button>
-              <button onClick={() => void sendFeedback()} className="min-h-11 rounded-xl bg-[#12bd88] font-bold text-[#073d30]">Илгээх</button>
+              <button onClick={() => setFbOpen(false)} className="btn btn-quiet">Болих</button>
+              <button onClick={() => void sendFeedback()} className="btn btn-primary">Илгээх</button>
             </div>
           </div>
         </div>
