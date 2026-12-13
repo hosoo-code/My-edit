@@ -87,8 +87,7 @@ export const CARD_RATIO = CARD_OUT_H / CARD_OUT_W;
 /**
  * Crops one card from the screenshot WITHOUT changing its pixel density: the output keeps the
  * screenshot's own resolution (no shrink to a fixed 400x648, no up-scaling), as lossless PNG.
- * Only the card proportion is normalised - a few percent off is stretched by that few percent,
- * more than that is trimmed - and the single final down-scale happens when the showcase is exported.
+ * Only the card proportion is normalised - more than 6% off is trimmed, a smaller difference is kept as is - and the single final down-scale happens when the showcase is exported.
  * Pass outW/outH only if a specific size is really needed.
  */
 export async function cropBitmapFixed(bmp: ImageBitmap, rect: Rect, outW?: number, outH?: number): Promise<CropOut> {
@@ -96,9 +95,10 @@ export async function cropBitmapFixed(bmp: ImageBitmap, rect: Rect, outW?: numbe
   const target = CARD_RATIO, ratio = r.h / r.w;
   if (ratio > target * 1.06) { const nh = Math.round(r.w * target); r = { ...r, y: r.y + (r.h - nh), h: nh }; }
   else if (ratio < target / 1.06) { const nw = Math.round(r.h / target); r = { ...r, x: r.x + Math.round((r.w - nw) / 2), w: nw }; }
-  // native resolution: width stays as cropped, height follows the card ratio (<= 6% stretch)
+  // native resolution: a pure pixel copy of the cropped card (no stretch, no re-sampling).
+  // Small proportion differences (<= 6%) are absorbed by the cover-fit when the cell is drawn.
   const w = outW ?? r.w;
-  const h = outH ?? Math.max(1, Math.round(r.w * target));
+  const h = outH ?? r.h;
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;

@@ -88,22 +88,27 @@ function drawCells(ctx: CanvasRenderingContext2D, L: Layout, o: DrawOptions) {
     const isSel = !o.forExport && !!o.selected && o.selected.cat === s.cat && o.selected.index === s.index;
     if (!img && o.forExport) continue; // empty cells are never exported
     ctx.save();
+    // Snap the cell to whole device pixels so edges stay crisp and neighbouring cards leave no blurry seams.
+    const t = ctx.getTransform().a || 1;
+    const snap = (v: number) => Math.round(v * t) / t;
+    const cx0 = snap(s.x), cy0 = snap(s.y), cx1 = snap(s.x + s.w), cy1 = snap(s.y + s.h);
+    const cw = cx1 - cx0, chh = cy1 - cy0;
     ctx.fillStyle = DARK_CELLS.cellBg;
-    ctx.fillRect(s.x, s.y, s.w, s.h);
+    ctx.fillRect(cx0, cy0, cw, chh);
 
     if (img) {
       ctx.save();
       ctx.beginPath();
-      ctx.rect(s.x, s.y, s.w, s.h);
+      ctx.rect(cx0, cy0, cw, chh);
       ctx.clip();
       const { w: iw, h: ih } = srcSize(img);
       if (iw && ih) {
-        const k = Math.max(s.w / iw, s.h / ih); // always fill the whole cell
+        const k = Math.max(cw / iw, chh / ih); // always fill the whole cell
         const dw = iw * k;
         const dh = ih * k;
+        ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = "high";
-        const t = ctx.getTransform().a || 1;
-        ctx.drawImage(prepareSource(img, dw * t, dh * t), s.x + (s.w - dw) / 2, s.y + (s.h - dh) / 2, dw, dh);
+        ctx.drawImage(prepareSource(img, dw * t, dh * t), cx0 + (cw - dw) / 2, cy0 + (chh - dh) / 2, dw, dh);
       }
       ctx.restore();
       if (!o.forExport) { if (s.header) drawHeaderRemove(ctx, s); else drawRemoveControl(ctx, s.x, s.y, s.w); }
@@ -112,7 +117,7 @@ function drawCells(ctx: CanvasRenderingContext2D, L: Layout, o: DrawOptions) {
       if (lw > 0) {
         ctx.strokeStyle = DARK_CELLS.imgStroke;
         ctx.lineWidth = lw;
-        ctx.strokeRect(s.x + lw / 2, s.y + lw / 2, s.w - lw, s.h - lw);
+        ctx.strokeRect(cx0 + lw / 2, cy0 + lw / 2, cw - lw, chh - lw);
       }
     } else if (!o.forExport) {
       ctx.fillStyle = DARK_CELLS.cellBg;

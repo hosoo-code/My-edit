@@ -5,6 +5,7 @@ import type { NewSkin } from "../state/useEditor";
 import type { CropPlatform } from "../cv/types";
 import { FREE_MAX_ROW, FREE_MAX_SCALE, MAX_ROW, formatMNT } from "../lib/plans";
 import { CANVAS_W, computeLayout, drawTemplate, removeBadge, visibleCounts } from "../lib/template";
+import { srcSize } from "../lib/templates/common";
 import { CATEGORIES, CATEGORY_LABEL, SLOT_COUNTS, type Category } from "../lib/types";
 import type { EditorApi } from "../state/useEditor";
 import TemplatePicker from "./TemplatePicker";
@@ -37,7 +38,7 @@ export default function EditorView({ editor, toast, account }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   const categoryFileRefs = useRef<Record<Category, HTMLInputElement | null>>({ profile: null, collection: null, favorite: null, skin: null });
   const [rowSize, setRowSize] = useState(() => TEMPLATES.find((t) => t.id === templateId)?.defaultRowSize ?? 10);
-  const [scale, setScale] = useState<number>(account && !account.vip ? FREE_MAX_SCALE : 4);
+  const [scale, setScale] = useState<number | "auto">(account && !account.vip ? FREE_MAX_SCALE : "auto");
   const [saving, setSaving] = useState(false);
   const [payAsk, setPayAsk] = useState<{ unpaid: number; missing: number } | null>(null);
   const [payBusy, setPayBusy] = useState(false);
@@ -282,7 +283,20 @@ export default function EditorView({ editor, toast, account }: Props) {
       const exportLayout = computeLayout(rowSize, visibleCounts(slots, false, skins), templateId);
       // Browsers limit canvas size, so step the scale down only if the result would be too large.
       const MAX_PIXELS = 36_000_000;
-      const k = Math.min(vip ? scale : Math.min(scale, FREE_MAX_SCALE), Math.floor(Math.sqrt(MAX_PIXELS / (CANVAS_W * exportLayout.height)) * 100) / 100);
+      // "auto": the smallest scale at which no photo is shrunk below its own resolution (capped at 8x).
+      let wanted: number;
+      if (scale === "auto") {
+        let need = 1;
+        for (const sl of exportLayout.slots) {
+          const id = slots[sl.cat][sl.index];
+          const img = id ? ready.get(id) : undefined;
+          if (!img) continue;
+          const { w: iw, h: ih } = srcSize(img);
+          if (iw && ih) need = Math.max(need, 1 / Math.max(sl.w / iw, sl.h / ih));
+        }
+        wanted = Math.min(8, Math.ceil(need * 10) / 10);
+      } else wanted = scale;
+      const k = Math.min(vip ? wanted : Math.min(wanted, FREE_MAX_SCALE), Math.floor(Math.sqrt(MAX_PIXELS / (CANVAS_W * exportLayout.height)) * 100) / 100);
       out.width = Math.round(CANVAS_W * k);
       out.height = Math.round(exportLayout.height * k);
       const ctx = out.getContext("2d");
@@ -462,7 +476,7 @@ export default function EditorView({ editor, toast, account }: Props) {
           <summary className="font-bold text-ink-2">Advanced image settings</summary>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <span>Export resolution</span>
-            {[1, 2, 3, 4, 6].map((value) => <button key={value} aria-pressed={scale === value} onClick={() => { if (!vip && value > FREE_MAX_SCALE) { toast("Өндөр чанар нь VIP эрхтэй", "warn"); return; } setScale(value); }} className="chip !min-h-10 tabular-nums">{value}×{!vip && value > FREE_MAX_SCALE && <Icon name="crown" size={13} className="text-gold" />}</button>)}
+            {(["auto", 1, 2, 3, 4, 6] as const).map((value) => <button key={value} aria-pressed={scale === value} onClick={() => { if (value !== "auto" && !vip && value > FREE_MAX_SCALE) { toast("Өндөр чанар нь VIP эрхтэй", "warn"); return; } setScale(value); }} className="chip !min-h-10 tabular-nums">{value === "auto" ? "Max" : `${value}×`}{value !== "auto" && !vip && value > FREE_MAX_SCALE && <Icon name="crown" size={13} className="text-gold" />}</button>)}
           </div>
         </details>
       </main>
