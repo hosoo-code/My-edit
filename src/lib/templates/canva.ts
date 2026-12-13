@@ -13,8 +13,8 @@ import { CANVAS_W, drawHeaderRemove, drawRemoveControl, srcSize, type DrawOption
 const C_CARD_RATIO = 2; // skin cards are 150 x 300 on the Canva page
 // The skin cards tile with no gap; the thin white outline comes from each card's 1px white stroke.
 const CANVA_SKIN_GAP = 0;
-// Equal white margin on all four sides of the page; the Canva geometry is scaled into the area inside it.
-const C_MARGIN = 14;
+// Thin equal white margin on all four sides of the page; the Canva geometry is scaled into the area inside it.
+const C_MARGIN = 4;
 const C_INNER_W = CANVAS_W - C_MARGIN * 2;
 const CS = C_INNER_W / 3000;
 /** Overlays on the lower section: [category, slot index, x, y(rel. to section), w, h] on the 3000px page. */
@@ -79,7 +79,7 @@ export function computeCanvaLayout(rowSize: number, view: View): Layout {
 
 /** Colors of the cell placeholders. */
 interface CellTheme { cellBg: string; imgStroke: string; emptyStroke: string; emptyText: string }
-const DARK_CELLS: CellTheme = { cellBg: "#111526", imgStroke: "#ffffff", emptyStroke: "#3b4468", emptyText: "#8d98c4" };
+const DARK_CELLS: CellTheme = { cellBg: "#19191b", imgStroke: "#ffffff", emptyStroke: "#47474d", emptyText: "#9c9ca4" };
 
 function drawCells(ctx: CanvasRenderingContext2D, L: Layout, o: DrawOptions) {
   for (const s of L.slots) {
@@ -175,7 +175,7 @@ export function drawCanva(ctx: CanvasRenderingContext2D, L: Layout, o: DrawOptio
   // never leaves a white hole between the skins and the lower section.
   const gridBottom = L.titles[0]?.y ?? 0;
   if (gridBottom > C_MARGIN) {
-    ctx.fillStyle = "#0b0e1a";
+    ctx.fillStyle = "#0f0f10";
     ctx.fillRect(C_MARGIN, C_MARGIN, C_INNER_W, gridBottom - C_MARGIN);
   }
   drawCells(ctx, L, o);
